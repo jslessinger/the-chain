@@ -134,6 +134,11 @@ ol.stack{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
     <p>Start with any book on your TBR. You can add it below now, then start the build when you’re ready.</p>
   </section>
 
+  <section id="askWait" class="life" role="status" hidden>
+    <p id="askText"></p>
+    <div class="row"><button type="button" class="main" id="allow">Approve</button><button type="button" id="deny">Don’t approve</button><button type="button" id="askCancel">Cancel</button></div>
+  </section>
+
   <section id="done" class="score" hidden>
     <p id="doneMsg">Your chain is</p>
     <b id="count">0</b>
@@ -151,7 +156,7 @@ ol.stack{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
       <div class="life" id="twistBox"><b>Plot Twist</b><p>Link it to the last book another way:</p>
         <div class="row"><button type="button" data-twist="Same author">Author</button><button type="button" data-twist="Same cover color">Cover color</button><button type="button" data-twist="Opposite words">Opposite words</button></div></div>
       <div class="life" id="freshBox"><b>Fresh Start</b><p>Reset the chain from this book. Say it out loud as you grab it.</p><button type="button" id="fresh">Declare Fresh Start</button></div>
-      <button class="quiet" type="button" id="judge">Add it anyway and let the judge decide</button>
+      <div class="life" id="askBox"><b>Think it’s close enough?</b><p>Ask the judge to approve it.</p><button type="button" class="main" id="ask">Request approval</button></div>
     </div>
   </section>
 
@@ -247,7 +252,7 @@ function assign(chain){
 
 /* ---------- state, kept on this phone ---------- */
 const KEY = 'the-chain-v1';
-const blank = () => ({phase:'ready', endAt:0, left:0, paused:false, chain:[], twist:false, fresh:false, swap:false, broken:-1, from:'', live:'', seen:0});
+const blank = () => ({phase:'ready', endAt:0, left:0, paused:false, chain:[], twist:false, fresh:false, swap:false, broken:-1, from:'', live:'', seen:0, ask:null, denied:''});
 let S = blank();
 /* Roles: #admin is the judge's phone. #play-CODE is the link the judge sends to the player. */
 const admin = /^#admin/.test(location.hash);
@@ -291,7 +296,7 @@ function sender(path, body, fail){     // always sends the newest version, retri
 }
 const push = sender(() => S.live && spot(S.live), () => S, 'Reconnecting. Your chain is safe on this phone.');
 const order = sender(() => spot(C.code + '-admin'), () => C.log, 'Reconnecting. Your tap will go through when you’re back online.');
-let stream, retry;
+let stream, retry, asked = 0;
 function listen(){
   if (!base || !(admin || S.live)) return;
   if (stream) stream.close();
@@ -306,6 +311,7 @@ function mirror(d){                    // admin phone: show the player's game
   if (!d || !Array.isArray(d.chain)) return liveNote('Waiting for her phone to open the game link.');
   S = Object.assign(blank(), d);
   S.chain = d.chain.map(b => ({t:String(b.t), type:String(b.type), how:String(b.how || ''), swap:b.swap ? String(b.swap) : null}));
+  if (S.ask && S.ask.id !== asked) { asked = S.ask.id; if (navigator.vibrate) navigator.vibrate([200,100,200]); }
   liveNote('Her phone is connected.'); render();
 }
 function tell(act, i){                 // admin phone: send a command
@@ -325,6 +331,12 @@ function obey(log){                    // player phone: carry out new commands f
       if (running() && !S.paused) { S.left = Math.max(0, S.endAt - c.at); S.paused = true; }
     }
     if (c.act === 'resume' && running() && S.paused) { S.endAt = c.at + S.left; S.paused = false; wake(); }
+    if ((c.act === 'allow' || c.act === 'deny') && S.ask && S.ask.id === c.i) {
+      const t = S.ask.t; S.ask = null;
+      if (c.act === 'allow') { S.chain.push({t, type:'judge'}); if ($('title').value.trim() === t) $('title').value = ''; }
+      else S.denied = t;
+      if (navigator.vibrate) navigator.vibrate(200);
+    }
     if (c.act === 'break' && S.phase === 'done') S.broken = c.i;
     if (c.act === 'reset') { S = Object.assign(blank(), {live:S.live, seen:c.n}); swapping = -1; $('title').value = ''; }
   }
@@ -373,7 +385,7 @@ function bookNode(b, i, picks, lost){
   const n = document.createElement('i'); [n.style.background, n.style.color] = COLORS[i % COLORS.length]; n.textContent = i + 1;
   const box = document.createElement('div'); box.className = 'txt';
   box.append(titleNode(b.t, new Set([picks[i], picks[i+1]].filter(Boolean))));
-  const why = b.type === 'judge' && 'Judge’s call';
+  const why = b.type === 'judge' && 'Approved by the judge';
   const notes = [why, lost && 'Lost', b.swap && 'Swapped for ' + b.swap].filter(Boolean).join('. ');
   if (notes) { const s = document.createElement('small'); s.textContent = notes; box.append(s); }
   li.append(n, box);
@@ -415,6 +427,9 @@ function render(){
     const d = document.createElement('div'); d.className = u ? 'used' : '';
     const b = document.createElement('b'); b.textContent = n; d.append(b, u ? 'Used' : n === 'Swap' && p !== 'done' ? 'At the end' : 'Ready'); return d; }));
 
+  $('askWait').hidden = !S.ask;
+  if (S.ask) $('askText').textContent = admin ? 'She wants to add “' + S.ask.t + '” after “' + (S.chain.length ? S.chain[S.chain.length-1].t : '') + '.” Is it close enough?' : 'Waiting for the judge to approve “' + S.ask.t + '.”';
+  $('allow').hidden = $('deny').hidden = !admin; $('allow').disabled = $('deny').disabled = waiting(); $('askCancel').hidden = admin;
   $('liveBox').hidden = !(admin || (base && S.live));
   $('liveBtn').hidden = !admin || !base;
   $('reset').hidden = p === 'ready' || (!admin && !!S.live);
@@ -427,7 +442,7 @@ function render(){
   const rows = S.chain.flatMap((b,i) => {
     const [li, box] = bookNode(b, i, picks, lost(i)), row = document.createElement('div'); row.className = 'row';
     const btn = (txt, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'quiet'; x.textContent = txt; x.setAttribute('aria-label', txt + ': ' + b.t); x.onclick = fn; row.append(x); };
-    if (!admin && playing && i === S.chain.length - 1) btn('Undo', () => { if (b.type === 'twist') S.twist = false; if (b.type === 'fresh') S.fresh = false; S.chain.pop(); done(); });
+    if (!admin && playing && i === S.chain.length - 1) btn('Undo', () => { if (b.type === 'twist') S.twist = false; if (b.type === 'fresh') S.fresh = false; S.chain.pop(); S.ask = null; done(); });
     if (verify && i > 0 && (S.broken < 0 || i <= S.broken)) {
       const at = S.broken === i ? -1 : i;
       btn(at < 0 ? 'Undo the break' : 'Chain breaks here', () => { if (admin) tell('break', at); else { S.broken = at; done(); } });
@@ -458,9 +473,9 @@ function look(){
   if (S.chain.some(b => words(b.t).join(' ') === words(t).join(' '))) return {t, ok:false, dupe:true, msg:'That book is already in your chain.'};
   if (!S.chain.length) return {t, ok:true, type:'start', msg:'Great place to start.'};
   const last = S.chain[S.chain.length-1], hit = shared(last.t, t);
-  if (!hit.size) return {t, ok:false, rescue:true, msg:'No shared word with “' + last.t + '” yet.'};
+  if (!hit.size) return {t, ok:false, rescue:true, denied:S.denied === t, msg:S.denied === t ? 'The judge didn’t approve this one.' : 'No shared word with “' + last.t + '” yet.'};
   const path = assign([...S.chain, {t, type:'link'}]);
-  if (!path) return {t, ok:false, rescue:true, msg:'“' + [...hit.values()][0] + '” was your last link word. No using it back to back.'};
+  if (!path) return {t, ok:false, rescue:true, denied:S.denied === t, msg:S.denied === t ? 'The judge didn’t approve this one.' : '“' + [...hit.values()][0] + '” was your last link word. No using it back to back.'};
   return {t, ok:true, type:'link', msg:'Linked by “' + hit.get(path[path.length-1]) + '”'};
 }
 function check(){
@@ -468,6 +483,7 @@ function check(){
   $('check').className = !r.t ? '' : r.ok ? 'good' : 'bad';
   $('add').disabled = !r.ok;
   $('rescue').hidden = !(r.rescue && S.phase === 'build');
+  $('askBox').hidden = !base || !S.live || !!S.ask || !!r.denied;
   $('twistBox').hidden = S.twist; $('freshBox').hidden = S.fresh;
 }
 function put(type, how){
@@ -476,7 +492,7 @@ function put(type, how){
   S.chain.push({t:r.t, type, how});
   if (type === 'twist') S.twist = true;
   if (type === 'fresh') S.fresh = true;
-  $('title').value = ''; done();
+  S.ask = null; S.denied = ''; $('title').value = ''; done();
 }
 
 /* ---------- buttons ---------- */
@@ -487,7 +503,10 @@ $('title').oninput = check;
 $('form').onsubmit = e => { e.preventDefault(); const r = look(); if (r.ok) put(r.type); };
 document.querySelectorAll('[data-twist]').forEach(b => b.onclick = () => put('twist', b.dataset.twist));
 $('fresh').onclick = () => put('fresh');
-$('judge').onclick = () => put('judge');
+$('ask').onclick = () => { const q = look(); if (q.rescue && left() > 0) { S.ask = {t:q.t, id:Date.now()}; S.denied = ''; done(); scrollTo(0,0); } };
+$('askCancel').onclick = () => { S.ask = null; done(); };
+$('allow').onclick = () => S.ask && tell('allow', S.ask.id);
+$('deny').onclick = () => S.ask && tell('deny', S.ask.id);
 const twice = (name, fn) => () => { if (armed === name) { armed = ''; fn(); } else { armed = name; render(); setTimeout(() => { if (armed === name) { armed = ''; render(); } }, 4000); } };
 $('finish').onclick = twice('finish', () => { S.left = left(); S.paused = false; S.phase = 'done'; if (lock) lock.release().catch(() => {}); done(); scrollTo(0,0); });
 $('reset').onclick = twice('reset', () => { if (admin) return tell('reset'); S = blank(); swapping = -1; $('title').value = ''; $('note').textContent = ''; done(); scrollTo(0,0); });
