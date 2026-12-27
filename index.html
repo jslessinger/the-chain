@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2a4d">
+<title>The Chain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap">
+<style>
+:root{--navy:#1d2a4d;--red:#b52b1a;--green:#1f5c4a;--ink:#1b1f2a;--soft:#eef2f8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 'Libre Baskerville',Baskerville,Georgia,serif;overflow-wrap:anywhere}
+main{max-width:640px;margin:0 auto;padding:24px 18px 64px}
+h1{margin:0;font-size:clamp(52px,17vw,96px);line-height:1.1;letter-spacing:-.03em;color:var(--navy);text-align:center}
+h2{margin:0 0 12px;font-size:24px;line-height:1.25;color:var(--navy)}
+p{margin:0}
+.lead{text-align:center;text-wrap:balance}
+.eyebrow{text-align:center;font-size:18px}
+section{margin-top:28px}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:8px 18px;border:2px solid var(--navy);border-radius:7px;background:#fff;color:var(--navy);font-weight:700;cursor:pointer}
+button.main{background:var(--navy);color:#fff}
+button.quiet{border-color:transparent;text-decoration:underline;font-weight:400;padding:8px 10px}
+button.wide{width:100%}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #d98e04;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.clock{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff}
+.bar{max-width:640px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.clock b{font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}
+.clock span{display:block;font-size:15px}
+.clock button{background:transparent;color:#fff;border-color:#fff}
+.clock.low{background:var(--red)}
+.clock nav{max-width:640px;margin:0 auto;padding:0 18px;display:flex;gap:8px}
+.clock nav a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;border-radius:7px 7px 0 0}
+.clock nav a[aria-current]{background:#fff;color:var(--navy);font-weight:700}
+.clock.low nav a[aria-current]{color:var(--red)}
+.live{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:0;padding:10px 14px;background:var(--soft);border-radius:7px;font-size:15px}
+.live p:empty{display:none}
+.go{display:flex;min-height:52px;align-items:center;justify-content:center;background:var(--navy);color:#fff;border-radius:7px;font-weight:700;text-decoration:none}
+.lifeline{align-self:center;padding:5px 16px;border:2px dashed var(--red);border-radius:99px;color:var(--red);font-size:15px;font-weight:700;text-align:center}
+label{display:block;font-weight:700;margin-bottom:6px;color:var(--navy)}
+input[type=text]{width:100%;min-height:54px;padding:10px 14px;border:2px solid var(--navy);border-radius:7px;font-size:18px;background:#fff}
+#check{min-height:52px;padding:10px 0}
+#check.good{color:var(--green)}
+#check.bad{color:var(--red)}
+.life{border:2px solid var(--navy);border-radius:7px;padding:14px 16px;margin-top:12px}
+.life p{margin-bottom:10px}
+ol.stack{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;border-bottom:6px solid var(--ink)}
+.book{display:flex;border:2px solid var(--navy);border-radius:7px;overflow:hidden;background:#fff;min-height:58px}
+.book i{flex:none;width:40px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
+.book .txt{flex:1;min-width:0;padding:10px 12px;align-self:center}
+.book mark{background:none;color:var(--red);font-weight:700}
+.book small{display:block;font-size:14px;color:#4a5164}
+.book .row{gap:0;align-items:center;margin:0 0 -6px -10px}
+.book.back .title{text-decoration:line-through;color:#5d6475}
+.empty{padding:18px;background:var(--soft);border-radius:7px}
+.lives{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:14px;line-height:1.35}
+.lives div{border:2px solid var(--navy);border-radius:7px;padding:9px 4px}
+.lives b{display:block;color:var(--navy);font-size:15px}
+.lives .used{border-style:dashed;border-color:#7b8296;color:#5d6475}
+.lives .used b{color:#5d6475;text-decoration:line-through}
+.rules{padding-left:26px;margin:0}
+.rules li{margin-bottom:10px;padding-left:4px}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.times div,.card{border:2px solid var(--navy);border-radius:7px;padding:12px 14px}
+.times b,.card b{display:block;font-size:19px;line-height:1.3;color:var(--navy)}
+.cards{display:grid;gap:10px}
+.score{text-align:center}
+.score b{display:block;font-size:92px;line-height:1.1;color:var(--navy)}
+@media (max-width:420px){.times{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="clock" id="clock">
+  <div class="bar">
+    <p><span id="phaseName"></span><b id="time" role="timer">5:00</b></p>
+    <button id="pause" type="button">Pause</button>
+  </div>
+  <nav aria-label="Pages"><a href="#rules" id="navRules">Rules</a><a href="#game" id="navGame">Game</a></nav>
+</header>
+
+<main>
+  <div id="pageRules">
+  <header>
+    <p class="eyebrow">Your Barnes &amp; Noble challenge is</p>
+    <h1>The Chain</h1>
+    <p class="lead">Build the longest chain of books you can. Each title must share a word with the one before it, and you keep every book in the chain.</p>
+  </header>
+
+  <section>
+      <div class="times" style="margin-bottom:20px">
+        <div><b>5 minutes to research</b>Start with any book on your TBR.</div>
+        <div><b>20 minutes to build</b>Find as many links as you can.</div>
+      </div>
+      <h2>Rules</h2>
+      <ol class="rules">
+        <li>Only the main title on the cover counts, not the subtitle, series or author.</li>
+        <li>Close forms count, like girl and girls.</li>
+        <li>No using the same link word back to back.</li>
+        <li>Use your phone or ask the staff whenever you want.</li>
+        <li>A book must be in your hands to count. No adding titles ahead of time.</li>
+        <li>I verify the list at the end. If a link is wrong, the chain breaks there, and you lose that book and every book after it.</li>
+      </ol>
+      <h2 style="margin-top:22px">Lifelines, one use each</h2>
+      <div class="cards">
+        <div class="card"><b>Plot Twist</b>Link two books by author, cover color or opposite words.</div>
+        <div class="card"><b>Fresh Start</b>Use any book to reset your chain. Declare it when you grab it.</div>
+        <div class="card"><b>Swap</b>At the end, trade one book for any book you want.</div>
+      </div>
+      <h2 style="margin-top:22px">Example</h2>
+      <ol class="stack" id="example"></ol>
+      <p style="margin-top:10px">The words in red are the links.</p>
+  </section>
+  <section><a class="go" id="go" href="#game">Go to the game</a></section>
+  </div>
+
+  <div id="pageGame" hidden>
+  <section id="liveBox" class="live" hidden>
+    <p id="liveNote" role="status"></p>
+    <button type="button" id="liveBtn">Send her the game link</button>
+  </section>
+  <section id="ready">
+    <h2>Ready?</h2>
+    <p style="margin-bottom:16px">You get 5 minutes to research and pick your first book, then 20 minutes to build your chain. The clock starts when you tap.</p>
+    <button class="main wide" id="startResearch" type="button">Start 5 minutes to research</button>
+  </section>
+
+  <section id="research" hidden>
+    <h2>Pick your first book</h2>
+    <p>Start with any book on your TBR. You can add it below now, then start the build when you’re ready.</p>
+  </section>
+
+  <section id="done" class="score" hidden>
+    <p id="doneMsg">Your chain is</p>
+    <b id="count">0</b>
+    <p id="countWord">books long</p>
+  </section>
+
+  <section id="adder" hidden>
+    <form id="form" autocomplete="off">
+      <label for="title" id="titleLabel">Next book title</label>
+      <input type="text" id="title" maxlength="140" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <p id="check" role="status"></p>
+      <button class="main wide" id="add" type="submit">It’s in my hands, add it</button>
+    </form>
+    <div id="rescue" hidden>
+      <div class="life" id="twistBox"><b>Plot Twist</b><p>Link it to the last book another way:</p>
+        <div class="row"><button type="button" data-twist="Same author">Author</button><button type="button" data-twist="Same cover color">Cover color</button><button type="button" data-twist="Opposite words">Opposite words</button></div></div>
+      <div class="life" id="freshBox"><b>Fresh Start</b><p>Reset the chain from this book. Say it out loud as you grab it.</p><button type="button" id="fresh">Declare Fresh Start</button></div>
+      <button class="quiet" type="button" id="judge">Add it anyway and let the judge decide</button>
+    </div>
+  </section>
+
+  <section id="startBuildBox" hidden>
+    <button class="main wide" id="startBuild" type="button">Start 20 minutes to build</button>
+  </section>
+
+  <section id="livesBox" hidden>
+    <div class="lives" id="lives"></div>
+  </section>
+
+  <section id="chainBox" hidden>
+    <h2 id="chainHead">Your chain</h2>
+    <p id="chainHelp" style="margin-bottom:12px" hidden></p>
+    <p class="empty" id="empty">Your books will stack up here, newest on top.</p>
+    <ol class="stack" id="stack" reversed></ol>
+    <form id="swapForm" class="life" autocomplete="off" hidden>
+      <label for="swapTitle" id="swapLabel">Swap for</label>
+      <input type="text" id="swapTitle" maxlength="140">
+      <div class="row" style="margin-top:10px"><button class="main" type="submit">Make the swap</button><button type="button" id="swapCancel">Cancel</button></div>
+    </form>
+  </section>
+
+  <section id="endBox" hidden>
+    <div class="row">
+      <button type="button" id="finish">Finish early</button>
+      <button type="button" class="main" id="share">Share my chain</button>
+      <button type="button" class="quiet" id="reset">Start over</button>
+    </div>
+    <p id="note" role="status" style="margin-top:10px"></p>
+  </section>
+
+  </div>
+</main>
+
+<script>
+'use strict';
+/* ---------- settings ---------- */
+const RESEARCH_MIN = 5, BUILD_MIN = 20;
+/* Live view: paste your Firebase Realtime Database address between the quotes,
+   like https://my-project-default-rtdb.firebaseio.com  (leave empty to turn it off) */
+const LIVE_URL = 'https://the-chain-1b084-default-rtdb.firebaseio.com';
+
+/* ---------- word matching ---------- */
+const ODD = {women:'woman',men:'man',children:'child',wives:'wife',lives:'life',knives:'knife',wolves:'wolf',leaves:'leaf',thieves:'thief',selves:'self',mice:'mouse',feet:'foot',teeth:'tooth',people:'person'};
+const words = t => (t.split(':')[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").toLowerCase().match(/[\p{L}\p{N}]+(?:'[\p{L}]+)*/gu) || []);
+function stem(w){
+  w = w.replace(/'s$/,'').replace(/'/g,'');
+  if (ODD[w]) w = ODD[w];
+  const ok = s => s.length >= 3 && /[aeiouy]/.test(s);
+  if (w.length > 4 && w.endsWith('ies')) w = w.slice(0,-3) + 'y';
+  else if (w.length > 4 && /(ch|sh|x|ss|zz)es$/.test(w)) w = w.slice(0,-2);
+  else if (w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w)) w = w.slice(0,-1);
+  for (const end of ['ing','ed']) {
+    if (w.endsWith(end) && ok(w.slice(0,-end.length))) {
+      w = w.slice(0,-end.length);
+      if (/([bdgmnprt])\1$/.test(w)) w = w.slice(0,-1);
+      break;
+    }
+  }
+  if (w.length > 3 && w.endsWith('e')) w = w.slice(0,-1);
+  if (w.length > 3 && w.endsWith('y')) w = w.slice(0,-1) + 'i';
+  return w;
+}
+function shared(a,b){
+  const A = new Set(words(a).map(stem)), out = new Map();
+  for (const w of words(b)) if (A.has(stem(w))) out.set(stem(w), w);
+  return out; // stem -> word as written in b
+}
+/* Choose one link word per join so that no word is used twice in a row.
+   Returns a list of stems (null where no word is needed), or null if impossible. */
+function assign(chain){
+  let prev = [{k:null, s:0, path:[]}];
+  for (let i = 0; i < chain.length; i++) {
+    let next;
+    if (chain[i].type !== 'link') {
+      const best = prev.reduce((x,y) => y.s > x.s ? y : x);
+      next = [{k:null, s:best.s, path:[...best.path, null]}];
+    } else {
+      next = [];
+      for (const k of shared(chain[i-1].t, chain[i].t).keys()) {
+        const from = prev.filter(p => p.k !== k);
+        if (!from.length) continue;
+        const best = from.reduce((x,y) => y.s > x.s ? y : x);
+        next.push({k, s:best.s + k.length, path:[...best.path, k]});
+      }
+      if (!next.length) return null;
+    }
+    prev = next;
+  }
+  return prev.reduce((x,y) => y.s > x.s ? y : x).path;
+}
+
+/* ---------- state, kept on this phone ---------- */
+const KEY = 'the-chain-v1';
+const blank = () => ({phase:'ready', endAt:0, left:0, paused:false, chain:[], twist:false, fresh:false, swap:false, broken:-1, from:'', live:'', seen:0});
+let S = blank();
+/* Roles: #admin is the judge's phone. #play-CODE is the link the judge sends to the player. */
+const admin = /^#admin/.test(location.hash);
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2,'0')).join('');
+let C = {code:'', log:[]};     // admin only: the game code and the commands sent so far
+if (admin) {
+  try { C = Object.assign(C, JSON.parse(localStorage.getItem('the-chain-admin'))); } catch (e) {}
+  if (!C.code) { C.code = newCode(); try { localStorage.setItem('the-chain-admin', JSON.stringify(C)); } catch (e) {} }
+}
+if (!admin) try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && Array.isArray(saved.chain)) S = Object.assign(blank(), saved); } catch (e) {}
+if (!admin) {
+  const m = location.hash.match(/^#play-([\w-]{16,64})$/);
+  if (m) { if (S.live !== m[1]) S = Object.assign(blank(), {live:m[1]}); history.replaceState(null, '', location.pathname + location.search); }
+}
+const save = () => { if (admin) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} push(); };
+const $ = id => document.getElementById(id);
+const COLORS = [['#f4b92f','#1b1f2a'],['#1f5c4a','#fff'],['#a9d3ee','#1b1f2a'],['#f5b3c1','#1b1f2a'],['#6b3f7c','#fff'],['#cfe3a4','#1b1f2a'],['#1d2a4d','#fff']];
+
+/* ---------- live view ---------- */
+const base = LIVE_URL.trim().replace(/\/+$/, '');
+const spot = code => base + '/games/' + code + '.json';
+const liveNote = t => { $('liveNote').textContent = t; };
+function sender(path, body, fail){     // always sends the newest version, retries if signal drops
+  let dirty = false, busy = false;
+  return async function go(){
+    if (!base || !path()) return;
+    dirty = true;
+    if (busy) return;
+    busy = true;
+    try {
+      while (dirty) {
+        dirty = false;
+        const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
+        try { const res = await fetch(path(), {method:'PUT', body:JSON.stringify(JSON.stringify(body())), signal:stop.signal}); if (!res.ok) throw Error(res.status); }
+        finally { clearTimeout(t); }
+      }
+      if (!admin) liveNote('Connected to the judge.');
+    } catch (e) { dirty = true; liveNote(fail); setTimeout(() => { if (dirty) go(); }, 3000); }
+    busy = false;
+  };
+}
+const push = sender(() => S.live && spot(S.live), () => S, 'Reconnecting. Your chain is safe on this phone.');
+const order = sender(() => spot(C.code + '-admin'), () => C.log, 'Reconnecting. Your tap will go through when you’re back online.');
+let stream, retry;
+function listen(){
+  if (!base || !(admin || S.live)) return;
+  if (stream) stream.close();
+  clearTimeout(retry);
+  if (admin) liveNote('Connecting…');
+  stream = new EventSource(spot(admin ? C.code : S.live + '-admin'));
+  stream.addEventListener('put', e => { let d = null; try { d = JSON.parse(JSON.parse(e.data).data); } catch (x) {} (admin ? mirror : obey)(d); });
+  stream.addEventListener('cancel', () => { stream.close(); liveNote('The connection was refused. Check the database rules.'); });
+  stream.onerror = () => { if (admin) liveNote('Reconnecting…'); if (stream.readyState === 2) { clearTimeout(retry); retry = setTimeout(listen, 3000); } };
+}
+function mirror(d){                    // admin phone: show the player's game
+  if (!d || !Array.isArray(d.chain)) return liveNote('Waiting for her phone to open the game link.');
+  S = Object.assign(blank(), d);
+  S.chain = d.chain.map(b => ({t:String(b.t), type:String(b.type), how:String(b.how || ''), swap:b.swap ? String(b.swap) : null}));
+  liveNote('Her phone is connected.'); render();
+}
+function tell(act, i){                 // admin phone: send a command
+  const n = Math.max(Date.now(), (C.log.length ? C.log[C.log.length-1].n : 0) + 1);
+  C.log = [...C.log, {n, at:Date.now(), act, i}].slice(-40);
+  try { localStorage.setItem('the-chain-admin', JSON.stringify(C)); } catch (e) {}
+  order(); render();
+}
+const waiting = () => admin && C.log.length > 0 && C.log[C.log.length-1].n > S.seen;
+function obey(log){                    // player phone: carry out new commands from the admin
+  if (!Array.isArray(log)) return;
+  const news = log.filter(c => c.n > S.seen); if (!news.length) return;
+  for (const c of news) {
+    S.seen = c.n;
+    if (c.act === 'pause') {
+      if (!running() && S.from && c.at < S.endAt) S.phase = S.from;   // paused just before time ran out
+      if (running() && !S.paused) { S.left = Math.max(0, S.endAt - c.at); S.paused = true; }
+    }
+    if (c.act === 'resume' && running() && S.paused) { S.endAt = c.at + S.left; S.paused = false; wake(); }
+    if (c.act === 'break' && S.phase === 'done') S.broken = c.i;
+    if (c.act === 'reset') { S = Object.assign(blank(), {live:S.live, seen:c.n}); swapping = -1; $('title').value = ''; }
+  }
+  done();
+}
+addEventListener('online', () => { listen(); if (!admin) push(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); if (!admin) push(); } });
+
+/* ---------- clock ---------- */
+let audio, lock, swapping = -1, armed = '';
+function wake(){
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => {});
+}
+function buzz(){
+  if (navigator.vibrate) navigator.vibrate([400,150,400,150,700]);
+  try { [0,.35,.7].forEach(d => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + d); o.stop(audio.currentTime + d + .22); }); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && running() && !admin) wake(); });
+const running = () => S.phase === 'research' || S.phase === 'build';
+const left = () => S.paused ? S.left : Math.max(0, S.endAt - Date.now());
+function begin(phase, min){ S.phase = phase; S.from = ''; S.paused = false; S.endAt = Date.now() + min * 60000; wake(); }
+function tick(){
+  const ms = running() ? left() : S.phase === 'ready' ? RESEARCH_MIN * 60000 : S.phase === 'set' ? BUILD_MIN * 60000 : S.left;
+  const s = Math.ceil(ms / 1000);
+  $('time').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+  $('clock').classList.toggle('low', running() && s <= 60);
+  if (running() && ms <= 0 && !admin) { buzz(); S.from = S.phase; S.phase = S.phase === 'research' ? 'set' : 'done'; S.left = 0; save(); render(); }
+}
+setInterval(tick, 250);
+
+/* ---------- drawing ---------- */
+function titleNode(t, stems){
+  const span = document.createElement('span'); span.className = 'title';
+  const cut = t.indexOf(':') < 0 ? t.length : t.indexOf(':');
+  t.slice(0,cut).split(/([\p{L}\p{N}\u0300-\u036f]+(?:['’][\p{L}]+)*)/u).forEach(part => {
+    const w = words(part)[0];
+    if (w && stems.has(stem(w))) { const m = document.createElement('mark'); m.textContent = part; span.append(m); }
+    else span.append(part);
+  });
+  span.append(t.slice(cut));
+  return span;
+}
+function bookNode(b, i, picks, lost){
+  const li = document.createElement('li'); li.className = 'book' + (lost ? ' back' : '');
+  const n = document.createElement('i'); [n.style.background, n.style.color] = COLORS[i % COLORS.length]; n.textContent = i + 1;
+  const box = document.createElement('div'); box.className = 'txt';
+  box.append(titleNode(b.t, new Set([picks[i], picks[i+1]].filter(Boolean))));
+  const why = b.type === 'judge' && 'Judge’s call';
+  const notes = [why, lost && 'Lost', b.swap && 'Swapped for ' + b.swap].filter(Boolean).join('. ');
+  if (notes) { const s = document.createElement('small'); s.textContent = notes; box.append(s); }
+  li.append(n, box);
+  return [li, box];
+}
+function render(){
+  const p = S.phase, playing = running() || p === 'set', first = !S.chain.length;
+  const h = location.hash, page = /rules$/.test(h) ? 'rules' : admin || h === '#game' ? 'game' : p === 'ready' ? 'rules' : 'game';
+  const verify = p === 'done' && !first && (admin || !S.live);
+  $('pageRules').hidden = page !== 'rules'; $('pageGame').hidden = page !== 'game';
+  for (const [id, name] of [['navRules','rules'],['navGame','game']]) { if (page === name) $(id).setAttribute('aria-current','page'); else $(id).removeAttribute('aria-current'); }
+  $('go').textContent = p === 'ready' ? 'Go to the game' : 'Back to the game';
+  $('pause').hidden = !running() || !admin; $('pause').disabled = waiting();
+  $('phaseName').textContent = {ready:'Research', research:'Research', set:'Next: build', build:'Build', done:'Finished'}[p] + (S.paused && running() ? ', paused' : '');
+  $('pause').textContent = waiting() ? 'Sending…' : S.paused ? 'Resume' : 'Pause';
+  $('ready').hidden = p !== 'ready';
+  $('research').hidden = !(p === 'research' || p === 'set');
+  $('startBuildBox').hidden = !(p === 'research' || p === 'set');
+  $('startBuild').textContent = p === 'set' ? 'Research is over. Start 20 minutes to build' : 'Start 20 minutes to build';
+  $('adder').hidden = !(p === 'build' || (playing && first));
+  $('titleLabel').textContent = first ? 'First book title' : 'Next book title';
+  $('livesBox').hidden = !(p === 'build' || p === 'done');
+  $('chainBox').hidden = p === 'ready';
+  $('done').hidden = p !== 'done';
+  $('endBox').hidden = p === 'ready';
+  $('finish').hidden = p !== 'build';
+  $('share').hidden = p !== 'done' || first;
+  $('finish').textContent = armed === 'finish' ? 'Tap again to finish' : 'Finish early';
+  $('reset').textContent = armed === 'reset' ? 'Tap again to erase everything' : 'Start over';
+  $('chainHelp').hidden = p !== 'done' || first;
+  $('chainHelp').textContent = verify ? 'Judge, check each book in order. If a link is wrong, tap “Chain breaks here.” That book and every book after it are lost.' : 'Hold on to your books while the judge verifies your chain.';
+
+  const lost = i => S.broken >= 0 && i >= S.broken, kept = S.chain.filter((b,i) => !lost(i)).length;
+  $('count').textContent = kept; $('countWord').textContent = kept === 1 ? 'book long' : 'books long';
+  $('doneMsg').textContent = S.left > 0 ? 'Finished! Your chain is' : 'Time’s up! Your chain is';
+  $('chainHead').textContent = p === 'done' ? 'Read it aloud' : 'Your chain: ' + kept + (kept === 1 ? ' book' : ' books');
+
+  $('lives').replaceChildren(...[['Plot Twist',S.twist],['Fresh Start',S.fresh],['Swap',S.swap]].map(([n,u]) => {
+    const d = document.createElement('div'); d.className = u ? 'used' : '';
+    const b = document.createElement('b'); b.textContent = n; d.append(b, u ? 'Used' : n === 'Swap' && p !== 'done' ? 'At the end' : 'Ready'); return d; }));
+
+  $('liveBox').hidden = !(admin || (base && S.live));
+  $('liveBtn').hidden = !admin || !base;
+  $('reset').hidden = p === 'ready' || (!admin && !!S.live);
+  if (admin) {
+    ['ready','research','startBuildBox','adder','finish','share'].forEach(id => $(id).hidden = true);
+    if (p !== 'done') $('chainHead').textContent = 'Her chain: ' + kept + (kept === 1 ? ' book' : ' books');
+    $('empty').textContent = 'Her books will show up here as she adds them.';
+  }
+  const picks = assign(S.chain) || [];
+  const rows = S.chain.flatMap((b,i) => {
+    const [li, box] = bookNode(b, i, picks, lost(i)), row = document.createElement('div'); row.className = 'row';
+    const btn = (txt, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'quiet'; x.textContent = txt; x.setAttribute('aria-label', txt + ': ' + b.t); x.onclick = fn; row.append(x); };
+    if (!admin && playing && i === S.chain.length - 1) btn('Undo', () => { if (b.type === 'twist') S.twist = false; if (b.type === 'fresh') S.fresh = false; S.chain.pop(); done(); });
+    if (verify && i > 0 && (S.broken < 0 || i <= S.broken)) {
+      const at = S.broken === i ? -1 : i;
+      btn(at < 0 ? 'Undo the break' : 'Chain breaks here', () => { if (admin) tell('break', at); else { S.broken = at; done(); } });
+    }
+    if (!admin && p === 'done' && !lost(i)) {
+      if (!S.swap) btn('Swap', () => { swapping = i; render(); $('swapTitle').value = ''; $('swapTitle').focus(); });
+      if (b.swap) btn('Undo swap', () => { b.swap = null; S.swap = false; done(); });
+    }
+    if (row.children.length) box.append(row);
+    if (b.type !== 'twist' && b.type !== 'fresh') return [li];
+    const m = document.createElement('li'); m.className = 'lifeline';
+    m.textContent = b.type === 'twist' ? 'Plot Twist: ' + b.how.toLowerCase() : 'Fresh Start: chain reset';
+    return [m, li];
+  });
+  if (p !== 'done') rows.reverse();
+  $('stack').replaceChildren(...rows);
+  $('stack').hidden = first; $('empty').hidden = !first;
+  $('swapForm').hidden = !(p === 'done' && swapping >= 0);
+  if (swapping >= 0 && S.chain[swapping]) $('swapLabel').textContent = 'Swap “' + S.chain[swapping].t + '” for';
+  check(); tick();
+}
+function done(){ armed = ''; save(); render(); }
+
+/* ---------- live check while typing ---------- */
+function look(){
+  const t = $('title').value.trim();
+  if (!t) return {t, ok:false, msg:S.chain.length ? 'Needs a word from “' + S.chain[S.chain.length-1].t + '”' : 'Any book on your TBR.'};
+  if (S.chain.some(b => words(b.t).join(' ') === words(t).join(' '))) return {t, ok:false, dupe:true, msg:'That book is already in your chain.'};
+  if (!S.chain.length) return {t, ok:true, type:'start', msg:'Great place to start.'};
+  const last = S.chain[S.chain.length-1], hit = shared(last.t, t);
+  if (!hit.size) return {t, ok:false, rescue:true, msg:'No shared word with “' + last.t + '” yet.'};
+  const path = assign([...S.chain, {t, type:'link'}]);
+  if (!path) return {t, ok:false, rescue:true, msg:'“' + [...hit.values()][0] + '” was your last link word. No using it back to back.'};
+  return {t, ok:true, type:'link', msg:'Linked by “' + hit.get(path[path.length-1]) + '”'};
+}
+function check(){
+  const r = look(); $('check').textContent = r.msg;
+  $('check').className = !r.t ? '' : r.ok ? 'good' : 'bad';
+  $('add').disabled = !r.ok;
+  $('rescue').hidden = !(r.rescue && S.phase === 'build');
+  $('twistBox').hidden = S.twist; $('freshBox').hidden = S.fresh;
+}
+function put(type, how){
+  const r = look(); if (!r.t || r.dupe) return;
+  if (S.phase === 'build' && left() <= 0) return tick();
+  S.chain.push({t:r.t, type, how});
+  if (type === 'twist') S.twist = true;
+  if (type === 'fresh') S.fresh = true;
+  $('title').value = ''; done();
+}
+
+/* ---------- buttons ---------- */
+$('startResearch').onclick = () => { begin('research', RESEARCH_MIN); done(); scrollTo(0,0); };
+$('startBuild').onclick = () => { begin('build', BUILD_MIN); done(); scrollTo(0,0); };
+$('pause').onclick = () => tell(S.paused ? 'resume' : 'pause');
+$('title').oninput = check;
+$('form').onsubmit = e => { e.preventDefault(); const r = look(); if (r.ok) put(r.type); };
+document.querySelectorAll('[data-twist]').forEach(b => b.onclick = () => put('twist', b.dataset.twist));
+$('fresh').onclick = () => put('fresh');
+$('judge').onclick = () => put('judge');
+const twice = (name, fn) => () => { if (armed === name) { armed = ''; fn(); } else { armed = name; render(); setTimeout(() => { if (armed === name) { armed = ''; render(); } }, 4000); } };
+$('finish').onclick = twice('finish', () => { S.left = left(); S.paused = false; S.phase = 'done'; if (lock) lock.release().catch(() => {}); done(); scrollTo(0,0); });
+$('reset').onclick = twice('reset', () => { if (admin) return tell('reset'); S = blank(); swapping = -1; $('title').value = ''; $('note').textContent = ''; done(); scrollTo(0,0); });
+$('swapForm').onsubmit = e => { e.preventDefault(); const t = $('swapTitle').value.trim(); if (!t) return; S.chain[swapping].swap = t; S.swap = true; swapping = -1; done(); };
+$('swapCancel').onclick = () => { swapping = -1; render(); };
+$('liveBtn').onclick = async () => {
+  const url = location.href.split('#')[0] + '#play-' + C.code;
+  try { if (navigator.share) await navigator.share({title:'The Chain', url}); else { await navigator.clipboard.writeText(url); liveNote('Link copied. Send it to her.'); } }
+  catch (e) { if (e.name !== 'AbortError') liveNote('Copy this link: ' + url); }
+};
+$('share').onclick = async () => {
+  const kept = S.chain.filter((b,i) => S.broken < 0 || i < S.broken);
+  const text = 'The Chain: ' + kept.length + (kept.length === 1 ? ' book' : ' books') + '\n' + kept.map((b,i) => (i+1) + '. ' + b.t + (b.swap ? ' (swapped for ' + b.swap + ')' : '')).join('\n');
+  try { if (navigator.share) await navigator.share({text}); else { await navigator.clipboard.writeText(text); $('note').textContent = 'Copied. Paste it anywhere.'; } }
+  catch (e) { if (e.name !== 'AbortError') $('note').textContent = 'Couldn’t share. Take a screenshot instead.'; }
+};
+
+/* ---------- start ---------- */
+{
+  const ex = ['The Midnight Library','The Library Book','The Book of Lost Names','The Lost City of Z','City of Girls','Gone Girl','Gone with the Wind'].map((t,i) => ({t, type:i ? 'link' : 'start'}));
+  const picks = [null,'library','book','lost','city','girl','gone'].map(w => w && stem(w));
+  $('example').replaceChildren(...ex.map((b,i) => bookNode(b,i,picks,false)[0]));
+}
+addEventListener('hashchange', () => { if (admin !== /^#admin/.test(location.hash) || /^#play-/.test(location.hash)) return location.reload(); render(); scrollTo(0,0); });
+if (admin) { $('navGame').textContent = 'Admin'; $('navGame').href = $('go').href = '#admin'; $('navRules').href = '#admin-rules'; if (!base) liveNote('Admin controls need the live connection, which isn’t set up yet.'); }
+save(); render(); listen();
+</script>
+</body>
+</html>
